@@ -100,6 +100,9 @@
 [x] replace markdown-cli with quickmark
 [x] pkg-config rebuilds unecessarily
 
+[ ] add chktex (compile and add to nvim-lint)
+    OR try texlab?
+    OR just install chktex with tlmgr?
 [ ] unzip requires bzip2
 
 [ ] enable virtual text for markdon lint errors

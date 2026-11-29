@@ -12,6 +12,8 @@ return {
 		}
 
 		vim.api.nvim_create_autocmd({ "BufEnter", "BufWritePost", "InsertLeave" }, {
+			group = vim.api.nvim_create_augroup("checkmake_lint", { clear = true }),
+			pattern = { "Makefile", "*.mk", "makefile", "*.lua" },
 			callback = function()
 				lint.try_lint()
 			end,
