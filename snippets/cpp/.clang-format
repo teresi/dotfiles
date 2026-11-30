@@ -1,6 +1,12 @@
 BasedOnStyle: LLVM
 
 IndentWidth: 4
-ColumnLimit: 89
-PointerAlignment: Right
-ReferenceAlignment: Right
+ContinuationIndentWidth: 4
+UseTab: Never
+
+ColumnLimit: 85
+
+BreakBeforeBraces: Attach
+
+PointerAlignment: Left
+DerivePointerAlignment: false

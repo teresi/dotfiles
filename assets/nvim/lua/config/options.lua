@@ -5,7 +5,6 @@
 
 -- [[ UI ]]
 vim.opt.termguicolors = true -- true color support (24bit)
-vim.cmd.colorscheme("wildcharm")
 vim.opt.number = true -- show line numbers
 vim.opt.relativenumber = true -- show line number relative to current line
 vim.opt.cursorline = true -- highlight current line
@@ -31,21 +30,9 @@ vim.opt.fillchars = { -- window separators
 	vertright = "├",
 	verthoriz = "┼",
 }
-vim.api.nvim_set_hl( -- window separator color
-	0,
-	"WinSeparator",
-	{ fg = "#FFFF5F" }
-)
-vim.api.nvim_set_hl( -- fill for non-buffer space in cokeline
-	0,
-	"TabLineFill",
-	{ fg = "#000000" }
-)
-vim.api.nvim_set_hl( -- background to folded lines
-	0,
-	"Folded",
-	{ bg = "#000000" }
-)
+
+-- [[ colorscheme ]]
+vim.cmd.colorscheme("wildcharm")
 
 -- [[ tabs vs spaces ]]
 vim.opt.expandtab = true -- use spaces not tabs

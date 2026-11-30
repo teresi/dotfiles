@@ -114,12 +114,11 @@ vim.api.nvim_create_autocmd("FileType", {
 -- [[ syntax highlighting ]]
 -- Force tree sitter to handle syntax highlighting by disabling lsp semantic tokens
 -- This has been faster, and provided better colors for some languages
--- NB: this however does apply to all lsp clients
 vim.api.nvim_create_autocmd("LspAttach", {
 	group = vim.api.nvim_create_augroup("LspAttach", { clear = true }),
 	callback = function(args)
 		local client = vim.lsp.get_client_by_id(args.data.client_id)
-		if client then
+		if client and client.name == "basedpyright" then
 			client.server_capabilities.semanticTokensProvider = nil
 		end
 	end,

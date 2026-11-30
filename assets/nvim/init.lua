@@ -18,9 +18,10 @@ vim.g.maplocalleader = " "
 -- TODO: add additional treesitter plugins (see bottom of treesitter.lua)
 -- TODO: clean up this file
 
-require("config.options") -- loads lua/config/options.lua
 require("config.keymaps") -- loads lua/config/keymaps.lua
 require("config.commands") -- loads lua/config/commands.lua
+require("config.highlights") -- loads lua/config/highlights.lua
+require("config.options") -- loads lua/config/options.lua
 
 -- [[ Install `lazy.nvim` plugin manager ]]
 --    See `:help lazy.nvim.txt` or https://github.com/folke/lazy.nvim for more info
