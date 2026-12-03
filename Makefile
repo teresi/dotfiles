@@ -573,14 +573,16 @@ unzip:                  ## install unzip
 
 
 .PHONY: nvim
-nvim: luajit luarocks cmake ninja  ## neovim binary
+nvim: luajit luarocks  ## neovim binary
 	@# we don't need a specific version of cmake or ninja
 	@# so check here instead of pre-req
 	$(call log_info,checking for cmake...)
-	@which cmake || $(MAKE) cmake
-	$(call log_info,checking for ninja...)
-	@which cmake || $(MAKE) cmake
+	$(call make_all_install_if_not_on_host,cmake)
 
+	$(call log_info,checking for ninja...)
+	$(call make_all_install_if_not_on_host,ninja)
+
+	$(call log_info,compile neovim...)
 	$(MAKE) -k -C neovim all install
 
 
@@ -591,7 +593,7 @@ tree-sitter-cli: rust ## tree-sitter cli (for code navigation)
 	@# check for clang here and not pre-reqs b/c we don't need a custom clang
 	@# and all it's dependencies if it's on the host (cmake, libedit, ninja)
 	$(call log_info,checking for clang...)
-	@which clang || $(MAKE) clang
+	$(call make_all_install_if_not_on_host,clang)
 
 	$(call log_info,updating $@...)
 	@# cargo install tree-sitter-cli, for the lsp's, b/c it's more reliable than npm
