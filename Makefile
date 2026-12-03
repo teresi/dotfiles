@@ -768,8 +768,10 @@ make:                    ## install make
 
 
 .PHONY: uv
-uv: curl                 ## uv python manager
+uv:                      ## uv python manager
 	$(call log_info,installing $@...)
+	@# just need the binary, not the libraries, so prefer the host curl
+	$(call make_all_install_if_not_on_host,curl)
 	# NOTE: one could compile but it takes 7..10 minutes:  cargo install --git https://github.com/astral-sh/uv uv
 	# TODO: move this to it's own folder and check install target (PREFIX/.local/bin/{uv,uvx}
 	# TODO: add uninstall rule (just rm -rf the two binaries
@@ -920,7 +922,7 @@ git:                 ## git
 
 .PHONY: zig
 zig: export _branch=release/19.x
-zig: clang ## install curl
+zig: clang           ## zig lang
 	$(call log_info,installing $@...)
 	$(call make_all_install_if_not_on_host,$@)
 

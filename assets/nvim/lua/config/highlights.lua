@@ -15,7 +15,7 @@ local function set_highlights()
 	-- SEE: ~/.local/share/nvim/runtime/colors/wildcharm.vim
 	local ansi = vim.g.terminal_ansi_colors
 	if ansi then
-		vim.api.nvim_set_hl(0, "Function", { fg = ansi[4] })
+		vim.api.nvim_set_hl(0, "Function", { fg = ansi[14] })
 	end
 end
 
