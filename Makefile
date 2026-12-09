@@ -493,6 +493,9 @@ gnome:                ## gnome desktop
 	bash -l -c 'unset PREFIX; ./kb_shortcuts_gnome.bash'
 
 	gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark'
+
+	gsettings set org.gnome.gitg.preferences.interface style-scheme 'cobalt'
+
 	# switch windows instead of applications w/ alt-tab
 	gsettings set org.gnome.desktop.wm.keybindings switch-applications "[]"
 	gsettings set org.gnome.desktop.wm.keybindings switch-applications-backward "[]"
@@ -614,13 +617,18 @@ black: uv           ## python formatter
 
 .PHONY: quickmark
 quickmark:          ## markdown LSP
-	cargo install quickmark-server
+	$(CARGO) install quickmark-server
 
 
 .PHONY: bashls
 bashls:             ## bash LSP
 	@# bashls requires shellcheck and shfmt (installed in the lsp-config using mason)
-	cargo install bashls
+	$(CARGO) install bashls
+
+
+.PHONY: git-delta
+git-delta:          ## syntax highlighting pager for git / diff / grep
+	$(CARGO) install taplo-cli
 
 
 .PHONY: luacheck
@@ -863,10 +871,11 @@ htop: autoconf automake gettext libtool libncursesw  ## compile htop
 
 
 .PHONY: tig
-tig: libreadline            ## compile tig
+tig: libreadline git-delta           ## compile tig
 	$(call log_info,installing $@...)
 	$(call make_all_install_if_not_on_host,$@)
 	@$(ROOT_DIR)/update_symlink.bash $(ROOT_DIR)/tigrc $(HOME)/.tigrc
+
 
 .PHONY: xsel
 xsel: pkgconf autoconf automake libtool m4  ## compile xsel
