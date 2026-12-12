@@ -182,6 +182,103 @@ return {
 		--  So, we create new capabilities with blink.cmp, and then broadcast that to the servers.
 		local capabilities = require("blink.cmp").get_lsp_capabilities()
 
+		-- CONTAINERIZED CLANGD
+		--
+		-- clangd in a container
+		-- run nvim on the host, connect the lsp client to a clangd server running in a container
+
+		-- MAGIC: by my convention, `.clangd-container` is a marker file (empty target)
+		-- indicating that for the current project, the clangd instance is running in a container
+		local CLANGD_MARKER = ".clangd-container"
+
+		local clangd_root_markers = {
+			"compile_commands.json",
+			"compile_flags.txt",
+			"CMakeLists.txt",
+			".git",
+		}
+
+		-- find root of the project
+		local function find_clangd_root(bufnr)
+			return vim.fs.root(bufnr, clangd_root_markers)
+		end
+
+		-- true if this project has a clangd instance running in a container
+		local function has_container_marker(dir)
+			return dir and vim.uv.fs_stat(dir .. "/" .. CLANGD_MARKER) ~= nil
+		end
+
+		local function path_is_under(path, parent)
+			path = vim.fs.normalize(path)
+			parent = vim.fs.normalize(parent)
+			return path == parent or vim.startswith(path, parent .. "/")
+		end
+
+		local function find_container_clangd_root(bufnr)
+			-- normal project file: search upward from buffer
+			-- MAGIC: by my convention, `.clangd-container` is a marker file (empty target)
+			-- indicating this is a project where clangd should run in a container
+			local root = vim.fs.root(bufnr, { CLANGD_MARKER })
+			if root then
+				return root
+			end
+
+			local filename = vim.api.nvim_buf_get_name(bufnr)
+			if filename == "" then
+				return nil
+			end
+
+			local home = vim.env.HOME
+			if not home then
+				return nil
+			end
+
+			-- MAGIC: conan2 (C++ packager) defaults to $HOME/.conan2
+			local conan_cache = home .. "/.conan2/p"
+			if path_is_under(filename, conan_cache) then
+				local cwd = vim.fn.getcwd()
+				if has_container_marker(cwd) then
+					return cwd
+				end
+			end
+			return nil
+		end
+
+		-- extract the name of the docker container from the marker file
+		local function read_clangd_container_name(root)
+			if not root then
+				return nil
+			end
+
+			local marker = root .. "/" .. CLANGD_MARKER
+
+			local ok, lines = pcall(vim.fn.readfile, marker, "", 1)
+			if not ok or not lines[1] then
+				return nil
+			end
+			if not ok or not lines[1] then
+				return nil
+			end
+			local container = vim.trim(lines[1])
+			if container == "" then
+				return nil
+			end
+			-- accept ordinary docker container names or IDs
+			if not container:match("^[%w][%w_.-]*$") then
+				vim.schedule(function()
+					vim.notify(
+						"lsp-config.lua, can't connect to clangd:  invalid container name in "
+							.. marker,
+						vim.log.levels.ERROR
+					)
+				end)
+				return nil
+			end
+			return container
+		end
+
+		-- CONTAINERIZED CLANGD END
+
 		-- Enable the LSP servers below.
 		-- External server installation is managed separately:
 		--   - basedpyright: uv
@@ -288,25 +385,6 @@ return {
 					},
 				},
 			},
-			clangd = {
-				cmd = {
-					"clangd",
-					"--background-index",
-					"--clang-tidy",
-				},
-				filetypes = {
-					"c",
-					"cpp",
-					"objc",
-					"objcpp",
-				},
-				root_markers = {
-					"compile_commands.json",
-					"compile_flags.txt",
-					"CMakeLists.txt",
-					".git",
-				},
-			},
 
 			quickmark = {
 				cmd = { vim.fn.expand("$HOME/.cargo/bin/quickmark-server") },
@@ -321,6 +399,84 @@ return {
 				filetypes = { "sh", "bash" },
 				root_markers = { ".git" },
 			},
+
+			clangd = {
+				cmd = {
+					"clangd",
+					"--background-index",
+					"--clang-tidy",
+				},
+				filetypes = {
+					"c",
+					"cpp",
+					"objc",
+					"objcpp",
+				},
+				root_dir = function(bufnr, on_dir)
+					-- container prouet or associated conan dependency:
+					-- do not attach host clangd
+					if find_container_clangd_root(bufnr) then
+						return
+					end
+					local root = find_clangd_root(bufnr)
+					if root then
+						on_dir(root)
+					end
+				end,
+			},
+
+			clangd_container = (function()
+				-- Copy nvim-lspconfig's standard clangd configuration.
+				local config = vim.deepcopy(vim.lsp.config.clangd)
+
+				-- Override how clangd is launched.
+				config.cmd = function(dispatchers, client_config)
+					local root = client_config.root_dir
+					local container = read_clangd_container_name(root)
+
+					if not container then
+						vim.schedule(function()
+							vim.notify(
+								"Could not read clangd container name from "
+									.. root
+									.. "/.clangd-container",
+								vim.log.levels.ERROR
+							)
+						end)
+						return nil
+					end
+
+					local command = {
+						"docker",
+						"exec",
+						"-i",
+						container,
+						"clangd",
+						"--background-index",
+						"--clang-tidy",
+						"--compile-commands-dir=" .. root .. "/build",
+					}
+
+					return vim.lsp.rpc.start(command, dispatchers, {
+						cwd = root,
+					})
+				end
+
+				-- Override project-root detection.
+				config.root_dir = function(bufnr, on_dir)
+					local root = find_container_clangd_root(bufnr)
+
+					if root then
+						on_dir(root)
+					end
+				end
+
+				-- root_markers are ignored when root_dir is provided. Clear them
+				-- to make the effective configuration less confusing.
+				config.root_markers = nil
+
+				return config
+			end)(),
 		}
 
 		-- NOTE: installing basedpyright here isn't necessary since we install in the top makefile
