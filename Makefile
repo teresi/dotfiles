@@ -56,6 +56,7 @@ CPYTHON ?= 3.14
 BIN_DIR := $(PREFIX)/bin
 BASHRC := $(HOME)/.bashrc
 BASHPROFILE := $(HOME)/.bash_profile
+GIT_CFG := $(HOME)/.gitconfig
 HOST_ALIAS_NAME := $(HOME)/.config/host_alias
 PS1_RC := $(HOME)/.config/ps1.bash
 INPUTRC := $(HOME)/.inputrc
@@ -526,13 +527,14 @@ gnome:                ## gnome desktop
 
 
 .PHONY: git_config
-git_config:           ## sensible git (install LFS, add credential helper)
+git_config: rust      ## sensible git (install LFS, add credential helper)
 	$(call log_info,updating $@...)
 	$(call check_pkgs,git)
 	@# just need to call once after installing `git-lfs` from apt
 	git lfs install || echo -e "\e[91mERROR\t git lfs init failed, git LFS is not installed! \e[39m"
 	git config --global credential.helper store  # we use oath tokens, so it needs to persist
-
+	$(call git_include,$(GIT_CFG),$(ROOT_DIR)/gitconfig)
+	$(CARGO) install git-delta
 
 .PHONY: host_alias
 host_alias:           ## set the nickname for this machine
@@ -541,7 +543,7 @@ host_alias:           ## set the nickname for this machine
 	@echo $(HOST_ALIAS) > $(HOST_ALIAS_NAME)
 
 
-PHONY: ps1
+:PHONY: ps1
 ps1: $(PS1_RC)  # update your PS1
 	$(call source_file,$(BASHRC),CUSTOM_PS1,$(PS1_RC))
 	$(call comment_line,$(BASHRC),CUSTOM_PS1,$(INSTALL_RC))
@@ -628,7 +630,7 @@ bashls:             ## bash LSP
 
 .PHONY: git-delta
 git-delta:          ## syntax highlighting pager for git / diff / grep
-	$(CARGO) install taplo-cli
+	$(CARGO) install git-delta
 
 
 .PHONY: luacheck
@@ -716,6 +718,8 @@ rust-tools:  $(CARGO_CFG)  ## cargo config.toml and sundry tools
 	$(CARGO) install sccache
 	@# cargo machete detects unused dependencies
 	$(CARGO) install cargo-machete
+	@# git-delta is a pager for git diff
+	$(CARGO) install git-delta
 
 
 $(CARGO_CFG): ./assets/cargo/config.toml

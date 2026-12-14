@@ -178,6 +178,13 @@ define source_file
 	grep -q $(2) $(1) || echo "[ -r $(3) ] && source $(3)  # $(2)" >> $(1)
 endef
 
+# append a git config include to a file $1
+#      Appends the section if it does *not* exist
+#      1    filepath to append to
+#      2    filepath to include
+define git_include
+	grep -Fq '$(2)' $(1) || printf '\n[include]\n\tpath = $(2)\n' >> $(1)
+endef
 
 # check if any deb packages are not installed using dpkg
 #	print error if any aren't installed, wait 4 sec

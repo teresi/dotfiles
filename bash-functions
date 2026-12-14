@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 # sundry sh/bash functions
 
 # compress a PDF file ($1)
@@ -25,4 +27,22 @@ matrix ()
     _text=${_text_arr[$_text_i]}
     # sleep so that the window is done resizing before cmatrix starts
     wmctrl -ir $(xdotool getwindowfocus) -b add,fullscreen; sleep 0.1; cmatrix -abk -u 10 -M "$_text" -L
+}
+
+# designate the current project for runnign clangd in a container
+# MAGIC: by my convention, `.clangd-container` is a marker file (empty target)
+# indicating that for the current project, the clangd instance is running in a container
+# SEE: lsp-config.lua
+mark_for_containerized_clangd ()
+{
+    echo "marking git repo for nvim to connect to a containerized clangd..."
+    local _marker = ".clangd-container"
+    echo "creating marker file... $_marker"
+    touch "$_marker"
+    echo "ignoring marker file in git..."
+    echo "$_maker" >> .git/info/exclude
+    echo "done!"
+
+    echo "when you start your container, write the container name to $_marker"
+    echo "so nvim will know which container to execute clang in"
 }
