@@ -454,7 +454,7 @@ return {
 						"clangd",
 						"--background-index",
 						"--clang-tidy",
-						"--compile-commands-dir=" .. root .. "/build",
+						"--compile-commands-dir=" .. root,
 					}
 
 					return vim.lsp.rpc.start(command, dispatchers, {
